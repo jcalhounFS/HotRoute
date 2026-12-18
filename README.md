@@ -10,20 +10,246 @@ This is the development story of HotRouteFF, my Full Sail University computer sc
 
 | # | Date | Post | Topics |
 |---|---|---|---|
+| 3 | December 18, 2026 | [HotRouteFF: Reading the News Without Trusting It — Recalibration, LLM Extraction, Guardrails and a Live Web App](#post-3-hotrouteff-reading-the-news-without-trusting-it) | Pre-registration, recalibration, LLM extraction, guardrails, provenance, Blazor UI, Azure, ablation, memory profiling, retrospective |
 | 2 | November 22, 2026 | [HotRouteFF: From Blueprint to Live Sunday — Building the Point-in-Time Prediction Pipeline, End to End](#post-2-hotrouteff-from-blueprint-to-live-sunday) | Implementation, ML models, ONNX, REST API, MCP, live capture, profiling, retrospective |
 | 1 | October 23, 2026 | [HotRouteFF: Trust, but Verify — Designing Point-in-Time Guardrails for LLM Features](#post-1-hotrouteff-trust-but-verify) | Design, guardrails, architecture, research, retrospective |
 
 ### Browse by topic
 
-- **Architecture and serving:** [REST API + two MCP servers (design)](#3-one-api-two-mcp-servers) · [ONNX, scoring and the REST API (built)](#4-from-python-to-c-onnx-scoring-and-the-rest-api-milestones-4-and-5) · [Inference MCP server and live capture](#5-the-inference-mcp-server-and-the-first-live-sunday-milestone-6)
-- **Point-in-time correctness and leakage:** [Guardrails G1–G7 (design)](#1-point-in-time-llm-features-with-guardrails-g1g7) · [126 features and leakage tests](#2-126-point-in-time-features-and-the-tests-that-guard-them-milestones-3-and-4)
-- **Machine learning and calibration:** [Two-stage model and calibrated P(beat)](#3-a-two-stage-model-with-calibrated-probabilities-milestone-4)
-- **Data sources:** [Milestone 1 research findings](#5-milestone-1-research-what-the-data-sources-actually-allow) · [Shared contracts and pinned data](#1-shared-contracts-and-pinned-data-milestone-3)
-- **LLM provider choice:** [Provider-agnostic extraction](#2-a-provider-agnostic-llm-layer)
-- **Performance:** [CPU profiling](#6-profiling-60-threads-spinning-for-nothing)
-- **Research design:** [Sharpening the research design](#7-sharpening-the-research-design)
+- **Architecture and serving:** [REST API + two MCP servers (design)](#3-one-api-two-mcp-servers) · [ONNX, scoring and the REST API (built)](#4-from-python-to-c-onnx-scoring-and-the-rest-api-milestones-4-and-5) · [Inference MCP server and live capture](#5-the-inference-mcp-server-and-the-first-live-sunday-milestone-6) · [Calibration hot-swap](#2-live-shadow-recalibration-and-calibration-hot-swap-milestone-7)
+- **Point-in-time correctness and leakage:** [Guardrails G1–G7 (design)](#1-point-in-time-llm-features-with-guardrails-g1g7) · [126 features and leakage tests](#2-126-point-in-time-features-and-the-tests-that-guard-them-milestones-3-and-4) · [Guardrails G1–G7 (built)](#4-guardrails-g1g7-in-code-milestone-8) · [Feature provenance and the evidence route](#5-feature-provenance-from-a-quote-to-a-prediction-milestone-9)
+- **Machine learning and calibration:** [Two-stage model and calibrated P(beat)](#3-a-two-stage-model-with-calibrated-probabilities-milestone-4) · [Live shadow recalibration](#2-live-shadow-recalibration-and-calibration-hot-swap-milestone-7) · [Ablation and the live news arm](#8-measuring-what-the-news-adds-ablation-and-a-live-news-arm)
+- **Data sources:** [Milestone 1 research findings](#5-milestone-1-research-what-the-data-sources-actually-allow) · [Shared contracts and pinned data](#1-shared-contracts-and-pinned-data-milestone-3) · [Allow-listed News MCP server](#3-the-news-pipeline-an-allow-listed-news-mcp-server-and-a-local-llm-milestone-8)
+- **LLM provider choice:** [Provider-agnostic extraction](#2-a-provider-agnostic-llm-layer) · [gemma4:12b on Ollama in practice](#3-the-news-pipeline-an-allow-listed-news-mcp-server-and-a-local-llm-milestone-8)
+- **User interface:** [The Blazor web app](#6-the-blazor-web-app-milestones-9-and-10)
+- **Deployment:** [Containers and Azure](#7-deploying-to-azure)
+- **Performance:** [CPU profiling](#6-profiling-60-threads-spinning-for-nothing) · [Memory profiling](#9-memory-profiling-no-leak-one-hot-spot)
+- **Research design:** [Sharpening the research design](#7-sharpening-the-research-design) · [Pre-registering RQ1](#1-pre-registering-rq1-before-i-could-peek-milestone-7)
 - **Planning and project management:** [The 12-milestone plan](#4-a-12-milestone-plan-on-azure-devops)
-- **Reflection:** [October retrospective](#retrospective) · [November retrospective](#november-retrospective)
+- **Reflection:** [October retrospective](#retrospective) · [November retrospective](#november-retrospective) · [December retrospective](#december-retrospective)
+
+## Post 3: HotRouteFF: Reading the News Without Trusting It
+
+### Recalibration, LLM Extraction, Guardrails and a Live Web App
+
+**Author:** Jonathan Calhoun  
+**Date:** December 18, 2026  
+**Milestones:** 7 through 10 of 12 (November 23 to December 18)  
+**Reading time:** about 14 minutes
+
+**In this post**
+
+- [Where I left off after Milestone 6](#where-i-left-off-after-milestone-6)
+- [What I built from November 23 to December 18](#what-i-built-from-november-23-to-december-18)
+  - [1. Pre-registering RQ1 before I could peek (Milestone 7)](#1-pre-registering-rq1-before-i-could-peek-milestone-7)
+  - [2. Live shadow recalibration and calibration hot-swap (Milestone 7)](#2-live-shadow-recalibration-and-calibration-hot-swap-milestone-7)
+  - [3. The news pipeline: an allow-listed News MCP server and a local LLM (Milestone 8)](#3-the-news-pipeline-an-allow-listed-news-mcp-server-and-a-local-llm-milestone-8)
+  - [4. Guardrails G1–G7 in code (Milestone 8)](#4-guardrails-g1g7-in-code-milestone-8)
+  - [5. Feature provenance: from a quote to a prediction (Milestone 9)](#5-feature-provenance-from-a-quote-to-a-prediction-milestone-9)
+  - [6. The Blazor web app (Milestones 9 and 10)](#6-the-blazor-web-app-milestones-9-and-10)
+  - [7. Deploying to Azure](#7-deploying-to-azure)
+  - [8. Measuring what the news adds: ablation and a live news arm](#8-measuring-what-the-news-adds-ablation-and-a-live-news-arm)
+  - [9. Memory profiling: no leak, one hot spot](#9-memory-profiling-no-leak-one-hot-spot)
+- [Tools and resources used in December](#tools-and-resources-used-in-december)
+- [Challenges in December](#challenges-in-december)
+- [December retrospective](#december-retrospective)
+- [What's next after Milestone 10](#whats-next-after-milestone-10)
+
+### Where I left off after Milestone 6
+
+My last post ended with HotRouteFF making calibrated, timestamped predictions from structured data and one live NFL week on record. The part that makes HotRouteFF different, reading the news with an LLM without trusting the LLM, was still ahead of me. That was the risk I named: *can I finish the LLM side in time to measure it?*
+
+Between November 23 and December 18 I merged **22 pull requests** (PRs 28 to 49). HotRouteFF now reads allow-listed club news with a local LLM, checks every extracted fact with the G1–G7 guardrails, records where each fact came from, and shows that trail in a Blazor web app that runs on Azure. The recalibration study, Feature B, is pre-registered and running live in shadow.
+
+> **What this post does not report:** results for my research questions. RQ1's live test runs through NFL week 17 and is analyzed exactly once, after week 17 is scored on January 5, 2027. Until then I describe how each test works, not what it found. The news comparison (RQ2) has only just started collecting data.
+
+### What I built from November 23 to December 18
+
+#### 1. Pre-registering RQ1 before I could peek (Milestone 7)
+
+RQ1 asks whether weekly recalibration of P(beat), promoted only when held-out Brier score improves, beats a calibration that stays frozen. It's an easy question to fool yourself on. If I tried ten recalibration rules on 2025 and reported the best one, I would be reporting noise. So I wrote the rules down before running anything, and committed them to git so the timestamps prove it.
+
+The protocol has three steps:
+
+1. **Pre-register six policies.** Each one changes one thing about the weekly gate: weekly-gate, strict-gate, growing-recency, Platt-on-frozen, blend and cadence-4. The selection rule is written down too: lowest pooled Brier score, with ties broken by calibration error, then fewer promotions. Any change after that goes in as a dated amendment, never as an edit.
+2. **Pilot on 2022 to 2024 and lock one policy.** The pilot replayed **66 weeks and 53,841 player-games** week by week and selected the **blend** policy. A lock file stores the SHA-256 of the pre-registration files, and the replay code refuses to run if they change.
+3. **Test once.** The 2025 replay ran a single time against a frozen 2025 calibration. A guard now blocks any rerun.
+
+Then I added a second, **prospective** test on games that hadn't been played yet. I registered it on Thanksgiving, before the next week 12 kickoff, and its commit is the proof. The frozen calibration keeps serving every prediction users see. The blend policy runs beside it in shadow, refit every Tuesday on data from earlier weeks only, and nothing gets promoted to the live service until the analysis is done.
+
+```mermaid
+flowchart LR
+    P["Pre-register<br/>6 policies + selection rule<br/>(committed to git)"] --> PI["Pilot 2022–2024<br/>66 weeks, one run"]
+    PI --> L["Lock one policy<br/>SHA-256 of the<br/>pre-registration files"]
+    L --> R["2025 replay<br/>runs once, then<br/>a guard blocks reruns"]
+    L --> LV["Live 2026 test<br/>weeks 12–17 in shadow<br/>registered before kickoff"]
+    LV --> A["compare-live<br/>runs once after<br/>week 17 (Jan 5, 2027)"]
+```
+
+*Figure 1. The RQ1 protocol. Every arrow is a commit or a run folder with a timestamp, so anyone can check the order things happened in.*
+
+**How I built it:** `ffml score-week` scores each finished week and draws reliability diagrams. `ffml recalibrate` proposes a new map per position, with a gate (held-out Brier improves *and* calibration error doesn't get worse) and a bootstrap confidence interval in its reasons. `ffml freeze-baselines`, `pilot-recalibration` and `replay-recalibration` implement the protocol. `shadow-recalibrate` and `compare-live` run the live test. `shadow-recalibrate` refuses to run if the lock or the live calibration has changed, if the week already ran, or if the first kickoff has passed.
+
+#### 2. Live shadow recalibration and calibration hot-swap (Milestone 7)
+
+The scheduler from Milestone 6 grew a weekly rhythm. It refreshes nflverse on Monday. On Tuesday at 13:00 UTC it scores last week and fits the coming week's shadow map. The Wednesday build follows. Every game window still gets its early and final passes.
+
+On the C# side, an `ICalibrationProvider` serves the current calibration. It reads the latest promotion from a versions log, **validates it against the loaded model**, watches the folder and **swaps atomically**. If a new file is invalid, it's rejected and logged, and the previous version keeps serving. Each batch takes one snapshot of the calibration, so every prediction, the `/model` route and the MCP `list_models` tool all report the version that actually produced the answer. Promotion from the admin pages is switched **off by default** while the RQ1 test runs, because promoting anything would break the frozen arm.
+
+#### 3. The news pipeline: an allow-listed News MCP server and a local LLM (Milestone 8)
+
+This is Feature A. The **News MCP server** is the only way the extraction agent can reach the internet. It has two tools, `search_news` and `fetch_document`. It only reads sources on an allow-list, and it saves a snapshot of every document it fetches into the provenance store. For the allow-list I checked all 32 NFL club sites. Every club publishes an RSS news feed, and I recorded each club's own terms of use next to its feed, with an exception note for the two clubs that don't link general terms. No club's robots.txt names AI agents.
+
+The **extraction agent** sits behind `IExtractionModel`, built on `Microsoft.Extensions.AI`'s `IChatClient`, exactly as I designed in October. It can run as a fixed pipeline or as an agent that calls the MCP tools itself. Every run has hard caps: **400,000 tokens, $2.00 and 45 minutes**. If a provider is down, that player is marked "structured only" and the build keeps going.
+
+The model is **gemma4:12b running locally on Ollama**. I switched off its "thinking" mode for extraction so that a busy game window fits inside the 45-minute cap. Here is what the pipeline did for one real game, Thursday night of week 15:
+
+| Step | Count |
+|---|---|
+| Players in the game | 34 |
+| Players with news found | 8 (26 had none) |
+| Documents snapshotted | 14 |
+| Model calls | 8 (no repair calls) |
+| Candidates proposed | 10 |
+| Accepted / rejected / quarantined | 10 / 0 / 0 |
+| Tokens in / out | 35,147 / 1,781 |
+| Run time | about 22 minutes |
+| Cost | $0 (local model) |
+
+```mermaid
+flowchart LR
+    S["Scheduler<br/>each kickoff window"] --> N["News MCP server<br/>allow-listed club RSS<br/>+ document snapshots"]
+    N --> X["Extraction agent<br/>gemma4:12b on Ollama<br/>(IExtractionModel)"]
+    X --> G["Guardrails G1–G7<br/>deterministic C#"]
+    G -->|accept| PV["Provenance store<br/>append-only, SQL Server"]
+    G -->|quarantine| Q["Admin review"]
+    G -->|reject| RJ["Logged with rule code"]
+    PV --> B["Weekly build<br/>merges accepted features<br/>by the row's cutoff"]
+    B --> E["Evidence route + MCP tool<br/>+ evidence drawer in the UI"]
+```
+
+*Figure 2. Feature A and Feature C end to end. The LLM only proposes. Code decides, and every accepted fact keeps its source.*
+
+#### 4. Guardrails G1–G7 in code (Milestone 8)
+
+In November I promised to start the guardrails with tests, one passing and one failing fixture per rule, before writing any prompt. I did. The chain from my first post is now real C#, and every decision is stored with a rule code: `G1_schema`, `G2_source`, `G3_timestamp`, `G4_quote`, `G5_confidence`, `G6_structured`, `G7_conflict`, plus `G7_superseded` and `G7_duplicate` for repeated or outdated reports.
+
+Building it forced a few decisions the design document hadn't made:
+
+- **G4 checks more than the quote.** The quote has to appear word for word in HotRouteFF's own saved copy, *and* the player's surname has to appear within 300 characters of it. Without that, a correct quote about a teammate could be attached to the wrong player.
+- **G6 compares against the official injury columns** in the same week's serving row, and quarantines any disagreement instead of picking a winner.
+- **Shadow until qualified.** Accepted features only change predictions when the model that extracted them is on a qualified-model list. Until then they are stored as evidence only.
+- **Only two features can change a prediction:** injury designation and practice participation. The other extracted features stay shadow by design.
+
+For tuning I built four tools: `label-set` (a stratified sample to label by hand), `tune` (precision and recall per rule, plus a confidence sweep per feature), `qualify-replay` and `qualify`. The qualification gate requires **precision of at least 0.95** on at least 20 labeled candidates. On December 15 I added gemma4:12b to the qualified list, so news features that pass every rule now reach live predictions.
+
+#### 5. Feature provenance: from a quote to a prediction (Milestone 9)
+
+The provenance store lives in its own `prov` schema on SQL Server 2025. It holds runs, document snapshots, candidates, accepted features and the quarantine queue, all append-only.
+
+When the weekly build runs, an accepted news feature only overrides its column if it was extracted **before that row's cutoff** and published **after** the official injury report. Each row with news gets a deterministic provenance set ID, and a `RowEvidence` table links the row to every fact behind it. Anyone can follow that trail back:
+
+- **REST:** `GET /players/{playerId}/evidence?season=&week=`
+- **MCP:** the `explain_provenance` tool on the Inference MCP server
+- **Web app:** the evidence drawer on each prediction card
+
+Each answer comes back with a clear status: found, no news evidence, no serving row, or provenance unavailable. "We had no news for this player" is an honest answer, and the app says so rather than showing an empty box.
+
+#### 6. The Blazor web app (Milestones 9 and 10)
+
+The web app is built in Blazor, inside the same container as the API and the MCP server, so all three call the same `PredictionService`.
+
+- **Shell and notice.** Navigation and a standing informational notice: HotRouteFF doesn't take, place or link to wagers.
+- **League.** Connect a Sleeper, ESPN or Yahoo league. Yahoo uses OAuth, and its tokens live only in an encrypted, HttpOnly session cookie. Nothing is stored on the server.
+- **Player.** Laid out to match my design document's wireframes: a headshot, three summary tiles, the projected points distribution beside the news signals, a "Why this prediction" list beside the stat line, and the evidence drawer.
+- **My team.** Pick a team in your connected league and see every rostered player's projection and P(beat), plus a plain-language summary of the week. Kickers, defenses and IDP players go in a collapsed "Not predicted" list.
+- **Props.** Per-stat P(over) distributions with a `compare_prop` tool behind them. My backtest showed little or no skill over the base rate, and the page doesn't pretend otherwise.
+- **Admin.** Sign-in, calibration history with reliability diagrams and a Brier sparkline, the quarantine review queue, run history and model versions.
+
+Every page has **Playwright browser tests with axe-core accessibility checks**, plus responsive and keyboard-only tests. I also wrote a usability survey for fantasy managers to go with the think-aloud plan from November.
+
+#### 7. Deploying to Azure
+
+In Milestone 7 I packaged everything as containers: the API image, a Compose stack, a TLS reverse proxy and a CI redeploy step. In December I moved the public side to Azure:
+
+- The **API and web app** run on **Azure Container Apps**, scaling from zero to one instance.
+- The data is in **Azure SQL** on the free offer. Azure SQL can't restore a `.bak` file, so I moved the database with a `.bacpac` export.
+- Models, run folders and data-protection keys are on **Azure Files** shares, and images live in **Azure Container Registry**.
+- The **scheduler, the extraction agent and Ollama stay on my own machine**, where the GPU is, and write to Azure SQL.
+
+The latest deploy runs the current `main`, loaded the week 15 build with **497 players**, and returns 200 from `/health`.
+
+#### 8. Measuring what the news adds: ablation and a live news arm
+
+RQ2 asks whether guardrail-verified LLM features improve the predictions. I built two ways to answer it:
+
+- **Feature-group ablation.** `ffml ablate` retrains both model stages without each of the nine feature groups and compares every arm to the full model on 2022 to 2025, with a 10,000-draw week bootstrap. It's a one-time offline run that I haven't run yet.
+- **A live news arm.** Each weekly build now saves two sets of predictions from the *same* build and cutoffs: one before accepted news features are applied and one after. `ffml compare-news` scores the two once the games are final. In the week 15 Thursday build, news changed the injury features for **3 of 497 rows**.
+
+#### 9. Memory profiling: no leak, one hot spot
+
+In November I profiled CPU. This month I profiled memory: a Release build under Visual Studio's **Memory Usage** tool, with a load script sending rounds of single predictions, 100-player batches, evidence lookups, prop comparisons and page loads, and a heap snapshot between rounds.
+
+- The heap grew from **10.1 MB to 16.0 MB** over the first two rounds while ASP.NET Core, EF Core, the JSON serializer and the Razor pages built their caches. Then it **went flat**. Later snapshots actually went *down* (**-12 KB** and **-40 KB**). A leak would add objects every round.
+- Private Bytes held at about **272 MB** the whole time. Most of that is native memory loaded once at startup: the .NET runtime plus ONNX Runtime with my four position models.
+- My own gcdumps and dotnet-counters over about **330,000 requests** agreed, with the live heap holding near **14 MB**.
+
+The profiler still found one expensive pattern. Every serving row boxed its features into a growing dictionary and then copied them into a second one. I replaced both with one fixed-size array, which cut a 100-player batch from **about 4 MB to 2.2 MB** of allocations per request without changing a single prediction.
+
+### Tools and resources used in December
+
+| Category | What I used |
+|---|---|
+| LLM and agents | Ollama with gemma4:12b, `Microsoft.Extensions.AI` (`IChatClient`) with its OpenAI-compatible and Ollama clients, the C# Model Context Protocol SDK |
+| Machine learning | Python 3.11, LightGBM, scikit-learn, matplotlib for reliability diagrams, a week-level bootstrap for every comparison |
+| Web and serving | ASP.NET Core and Blazor on .NET 10, EF Core 10, ONNX Runtime, SQL Server 2025 (the `json` type for provenance) |
+| Testing | xUnit v3, pytest, Playwright for .NET, axe-core |
+| Infrastructure | Docker Compose, Azure Container Apps, Azure SQL, Azure Files, Azure Container Registry, Azure Pipelines on a self-hosted agent |
+| Profiling | Visual Studio Performance Profiler (Memory Usage), dotnet-gcdump, dotnet-counters |
+| Assistance | An AI assistant for drafting, code generation, test writing and research legwork. I reviewed every change, made every design decision, and did every push and merge myself |
+| Key references | Nosek et al. on pre-registration; Gama et al. on concept drift; Niculescu-Mizil & Caruana and Zadrozny & Elkan on calibration; Clemen on combining forecasts; Farquhar et al. on LLM confabulation |
+
+### Challenges in December
+
+- **A motherboard failure.** This month my desktop's motherboard failed, and that desktop held the whole working stack: the repository, the SQL Server database, the run folders and the scheduler. To keep going I had to move all of it to my laptop and rebuild the environment there, including the containers, the database and the local LLM, without breaking the live capture or the RQ1 test that was already running. Keeping every artifact in git or in timestamped run folders is what made the move possible, but it still took time I had planned for features.
+- **News extraction failed quietly.** On my desktop, the scheduler's extraction step couldn't reach Ollama, so every player came back "structured only". The run was still recorded as *completed*. I didn't notice until December 15, which means weeks 12 and 13 have no news extraction at all. I moved the stack to my laptop, where Ollama runs, and extraction first produced features on week 14's Monday night game. A run that extracts nothing should be a warning, not a success.
+- **"OpenAI-compatible" isn't identical.** I tried a cloud model on Azure AI Foundry, and plugging it in took no code change, only configuration. That's the payoff of the provider-agnostic design. But with server-enforced JSON schema output, the model returned only two of the nine required fields, so **every candidate failed G1**. The guardrail made the failure loud instead of silent. With the schema in the prompt instead, the output was complete and correct. I still chose to stay **local-only**, because even two short smoke tests cost real money.
+- **The data still moves under me.** nflverse overwrites its files in place. When I scored week 11, the replay check refused **1,029 of 1,116** early-cutoff rows because the inputs had been re-pinned since. The lock file did its job, and the replay test now compares against a fresh training build.
+- **A permissions outage.** After I changed the scheduler image to run as a non-root user, it couldn't open its own lock file, because older files had been written as root. I fixed the ownership without a restart, and dry runs showed no capture was due during the outage.
+- **Azure said no, twice.** Two US regions refused to create a new SQL server, so everything moved to Central US. Then I learned that the `/health` route queries SQL on every call, so any health probe would keep the free database awake around the clock. I don't point probes at it.
+- **An open bug.** Some articles' em-dashes don't decode correctly, so a few quotes fail G4 that should pass. The guardrail is doing its job, but it's costing real evidence, and it's next on my fix list.
+
+### December retrospective
+
+**What went well**
+
+- **Pre-registration kept me honest.** Every RQ1 decision is committed before the data that tests it, and the code refuses to run the test twice.
+- **Tests first for the guardrails.** I kept November's promise. Each rule had passing and failing fixtures before the first prompt existed, and G1 caught a real provider failure.
+- **The provider-agnostic design paid off.** Local, cloud and back to local was a configuration change every time.
+- **The design document kept up.** When I added the player-level evidence route, I updated the HLDD the same day instead of at the end.
+
+**What did not go well**
+
+- **Silent failure cost me two weeks of news.** Weeks 12 and 13 can't feed the news analysis, and the live news arm only started in week 15, so RQ2 will rest on fewer weeks than I planned.
+- **Too many manual weekly steps.** I still commit each week's run folders and run `compare-news` by hand. Each manual step is one more thing to forget.
+- **Stacked branches again.** The RQ1 work went out as four pull requests from one branch. It worked, but it isn't the one-branch-at-a-time habit I promised.
+
+**What I will do differently in the final stretch**
+
+1. Turn "completed with nothing extracted" into a visible warning, and check one live capture on day one of any change.
+2. Automate the weekly commit and `compare-news` steps, or put them on a checklist with dates.
+3. Run the ablation once, early, so its numbers are ready for the paper.
+4. Leave the RQ1 data alone until January 5.
+
+**How I rate the month:** the most important month of the project. In November I asked whether I could finish the LLM side in time to measure it. Now it's built, guarded, traceable and running live every game window. The remaining risk is sample size, not software.
+
+### What's next after Milestone 10
+
+- **RQ1:** let the shadow test run through week 17, then run `compare-live` exactly once after week 17 is scored on January 5, 2027.
+- **RQ2:** score the with-news and without-news arms each week, and run the feature-group ablation.
+- **Milestones 11 and 12:** finish the IEEE paper's evaluation, run the usability sessions and survey, and prepare the defense.
+
+---
 
 ## Post 2: HotRouteFF: From Blueprint to Live Sunday
 
